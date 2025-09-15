@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mystic Racers</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: linear-gradient(#0d1b2a, #1b263b); display: flex; justify-content: center; align-items: center; height: 100vh; font-family: sans-serif; overflow: hidden; }
+  canvas { background: #1b263b; display: block; border: 3px solid #fff; border-radius: 10px; }
+  #score { position: absolute; top: 10px; left: 10px; color: #fff; font-size: 24px; }
+</style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const width = canvas.width;
+const height = canvas.height;
+
+// Player
+const player = {
+  x: width / 2 - 20,
+  y: height - 100,
+  width: 40,
+  height: 60,
+  color: 'cyan',
+  speed: 5
+};
+
+// Obstacles
+let obstacles = [];
+let frame = 0;
+let score = 0;
+
+// Keyboard controls
+const keys = {};
+document.addEventListener('keydown', e => keys[e.key] = true);
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+// Touch controls for mobile
+let touchStartX = null;
+document.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX);
+document.addEventListener('touchmove', e => {
+  const touchX = e.touches[0].clientX;
+  if (touchX - touchStartX > 10) keys['ArrowRight'] = true;
+  else if (touchX - touchStartX < -10) keys['ArrowLeft'] = true;
+});
+document.addEventListener('touchend', e => { keys['ArrowRight'] = false; keys['ArrowLeft'] = false; touchStartX = null; });
+
+// Game loop
+function gameLoop() {
+  ctx.clearRect(0, 0, width, height);
+
+  // Move player
+  if (keys['ArrowLeft'] && player.x > 0) player.x -= player.speed;
+  if (keys['ArrowRight'] && player.x + player.width < width) player.x += player.speed;
+
+  // Draw player
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+
+  // Create obstacles
+  if (frame % 60 === 0) {
+    const obsWidth = Math.random() * 100 + 30;
+    const obsX = Math.random() * (width - obsWidth);
+    obstacles.push({x: obsX, y: -60, width: obsWidth, height: 20, color: 'orange'});
+  }
+
+  // Move obstacles
+  obstacles.forEach((obs, index) => {
+    obs.y += 4;
+    ctx.fillStyle = obs.color;
+    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+    // Collision
+    if (player.x < obs.x + obs.width &&
+        player.x + player.width > obs.x &&
+        player.y < obs.y + obs.height &&
+        player.y + player.height > obs.y) {
+      alert('Game Over! Score: ' + score);
+      document.location.reload();
+    }
+
+    // Remove offscreen obstacles
+    if (obs.y > height) obstacles.splice(index, 1);
+  });
+
+  // Update score
+  score++;
+  document.getElementById('score').innerText = 'Score: ' + score;
+
+  frame++;
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
